@@ -39,22 +39,25 @@ class _VehiclesMapState extends State<VehiclesMap> {
                 vehiclePosition.latitude,
                 vehiclePosition.longitude,
               ),
-              _mapController.zoom,
+              _mapController.camera.zoom,
             );
           }
         }
       },
       child: FlutterMap(
+        mapController: _mapController,
         options: MapOptions(
-          center: widget.center,
-          interactiveFlags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+          initialCenter: widget.center ?? const LatLng(54.9, 23.9),
+          initialZoom: widget.center == null ? 5 : 13,
           maxZoom: 18,
+          interactionOptions: const InteractionOptions(
+            flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+          ),
         ),
-        nonRotatedChildren: [
+        children: [
           TileLayer(
-            urlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-            subdomains: const ['a', 'b', 'c'],
-            userAgentPackageName: 'lt.transit.transit',
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'land.nerdia.realtime',
           ),
           BlocBuilder<InspectCubit, InspectScreenState>(
             builder: (context, state) {
@@ -65,9 +68,11 @@ class _VehiclesMapState extends State<VehiclesMap> {
                     routesLookup: state.gtfs.routesLookup,
                     tripIdToRouteIdLookup: state.gtfs.tripIdToRouteIdLookup,
                   ),
-                  anchor: AnchorPos.align(AnchorAlign.center),
+                  alignment: Alignment.center,
+                  size: const Size(48, 48),
                   disableClusteringAtZoom: 13,
-                  builder: (BuildContext context, List<Marker> markers) {
+                  markerChildBehavior: true,
+                  builder: (context, markers) {
                     return FloatingActionButton(
                       onPressed: null,
                       heroTag: null,
@@ -83,11 +88,12 @@ class _VehiclesMapState extends State<VehiclesMap> {
               );
             },
           ),
-          AttributionWidget.defaultWidget(
-            source: 'OpenStreetMap contributors',
+          RichAttributionWidget(
+            attributions: [
+              TextSourceAttribution('OpenStreetMap contributors'),
+            ],
           ),
         ],
-        mapController: _mapController,
       ),
     );
   }
@@ -105,9 +111,10 @@ class _VehiclesMapState extends State<VehiclesMap> {
             vehiclePosition.position.latitude,
             vehiclePosition.position.longitude,
           ),
-          anchorPos: AnchorPos.align(AnchorAlign.center),
-          builder: (context) {
-            return GestureDetector(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          child: GestureDetector(
               onTap: () {
                 final vehicleDescriptor = vehiclePosition.hasVehicle()
                     ? vehiclePosition.vehicle
@@ -129,8 +136,7 @@ class _VehiclesMapState extends State<VehiclesMap> {
                   routesLookup: routesLookup,
                 ),
               ),
-            );
-          },
+            ),
         ),
     ];
   }

@@ -62,7 +62,7 @@ final GoRouter _router = GoRouter(
       name: 'input',
       path: '/',
       builder: (BuildContext context, GoRouterState state) {
-        final queryParams = state.queryParametersAll;
+        final queryParams = state.uri.queryParametersAll;
 
         final gtfsUrl = queryParams['gtfs_url']?.firstOrNull?.emptyToNull();
         final gtfsRealtimeUrls = queryParams['gtfs_realtime_urls'] ?? [];
@@ -77,7 +77,7 @@ final GoRouter _router = GoRouter(
           name: 'inspect',
           path: 'inspect',
           builder: (BuildContext context, GoRouterState state) {
-            final queryParams = state.queryParametersAll;
+            final queryParams = state.uri.queryParametersAll;
 
             final gtfsUrl = queryParams['gtfs_url']?.firstOrNull?.emptyToNull();
             final gtfsRealtimeUrls = queryParams['gtfs_realtime_urls']!;
@@ -89,7 +89,7 @@ final GoRouter _router = GoRouter(
           },
           redirect: (BuildContext context, GoRouterState state) {
             if (state.name == 'inspect') {
-              final queryParams = state.queryParametersAll;
+              final queryParams = state.uri.queryParametersAll;
 
               final gtfsUrl =
                   queryParams['gtfs_url']?.firstOrNull?.emptyToNull();
@@ -113,7 +113,7 @@ final GoRouter _router = GoRouter(
               name: 'info',
               path: 'info',
               pageBuilder: (BuildContext context, GoRouterState state) {
-                final queryParams = state.queryParametersAll;
+                final queryParams = state.uri.queryParametersAll;
 
                 final gtfsUrl =
                     queryParams['gtfs_url']?.firstOrNull?.emptyToNull();

@@ -1,14 +1,30 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_form_bloc/flutter_form_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:gtfs_realtime_inspector/feeds_input/blocs/feeds_input_bloc.dart';
 import 'package:gtfs_realtime_inspector/feeds_input/models/feeds_input.dart';
+import 'package:gtfs_realtime_inspector/utils.dart';
 
-class FeedsInputPage extends StatelessWidget {
+class FeedsInputPage extends StatefulWidget {
   final String? initialGtfsUrl;
   final List<String> initialGtfsRealtimeUrls;
 
-  final _exampleFeeds = {
+  const FeedsInputPage({
+    super.key,
+    required this.initialGtfsUrl,
+    required this.initialGtfsRealtimeUrls,
+  });
+
+  @override
+  State<FeedsInputPage> createState() => _FeedsInputPageState();
+}
+
+class _FeedsInputPageState extends State<FeedsInputPage> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _gtfsUrl;
+  late final TextEditingController _realtime1;
+  late final TextEditingController _realtime2;
+  late final TextEditingController _realtime3;
+
+  static final _exampleFeeds = {
     'Vilnius, Lithuania': FeedsInput(
       gtfsUrl: 'https://stops.lt/vilnius/vilnius/gtfs.zip',
       gtfsRealtimeUrls: [
@@ -48,8 +64,7 @@ class FeedsInputPage extends StatelessWidget {
       ],
     ),
     'Norway': FeedsInput(
-      gtfsUrl:
-          'https://storage.googleapis.com/marduk-production/outbound/gtfs/rb_norway-aggregated-gtfs-basic.zip',
+      gtfsUrl: 'https://storage.googleapis.com/marduk-production/outbound/gtfs/rb_norway-aggregated-gtfs-basic.zip',
       gtfsRealtimeUrls: [
         'https://api.entur.io/realtime/v1/gtfs-rt/trip-updates',
         'https://api.entur.io/realtime/v1/gtfs-rt/vehicle-positions',
@@ -58,154 +73,151 @@ class FeedsInputPage extends StatelessWidget {
     ),
   };
 
-  FeedsInputPage({
-    super.key,
-    required this.initialGtfsUrl,
-    required this.initialGtfsRealtimeUrls,
-  });
+  @override
+  void initState() {
+    super.initState();
+    _gtfsUrl = TextEditingController(text: widget.initialGtfsUrl ?? '');
+    _realtime1 = TextEditingController(text: widget.initialGtfsRealtimeUrls.elementAtOrNull(0) ?? '');
+    _realtime2 = TextEditingController(text: widget.initialGtfsRealtimeUrls.elementAtOrNull(1) ?? '');
+    _realtime3 = TextEditingController(text: widget.initialGtfsRealtimeUrls.elementAtOrNull(2) ?? '');
+  }
+
+  @override
+  void dispose() {
+    _gtfsUrl.dispose();
+    _realtime1.dispose();
+    _realtime2.dispose();
+    _realtime3.dispose();
+    super.dispose();
+  }
+
+  void _applyExample(FeedsInput feed) {
+    setState(() {
+      _gtfsUrl.text = feed.gtfsUrl ?? '';
+      _realtime1.text = feed.gtfsRealtimeUrls.elementAtOrNull(0) ?? '';
+      _realtime2.text = feed.gtfsRealtimeUrls.elementAtOrNull(1) ?? '';
+      _realtime3.text = feed.gtfsRealtimeUrls.elementAtOrNull(2) ?? '';
+    });
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final realtime = [_realtime1.text, _realtime2.text, _realtime3.text].map((u) => u.trim()).where((u) => u.isNotEmpty).toList();
+    if (realtime.isEmpty) return;
+    final gtfs = _gtfsUrl.text.trim();
+    final query = feedQuery(gtfs.isEmpty ? null : gtfs, realtime);
+    context.push('/inspect?$query');
+  }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => FeedsInputBloc(
-        initialGtfsUrl: initialGtfsUrl,
-        initialGtfsRealtimeUrls: initialGtfsRealtimeUrls,
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('GTFS Realtime inspector'),
       ),
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('GTFS Realtime inspector'),
-        ),
-        body: Center(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: Builder(
-              builder: (context) {
-                final formBloc = BlocProvider.of<FeedsInputBloc>(context);
-                return FormBlocListener<FeedsInputBloc, FeedsInput, String>(
-                  formBloc: formBloc,
-                  onSuccess: (context, state) {
-                    final feedsInput = state.successResponse!;
-
-                    _inspectFeeds(
-                      context,
-                      feedsInput.gtfsUrl,
-                      feedsInput.gtfsRealtimeUrls,
-                    );
-                  },
-                  child: ListView(
-                    padding: const EdgeInsets.all(24),
+      body: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                _UrlField(
+                  controller: _gtfsUrl,
+                  labelText: 'GTFS URL',
+                  hintText: 'https://example.com/gtfs.zip',
+                  helperText: 'If GTFS provided, additional information will be shown',
+                ),
+                _UrlField(
+                  controller: _realtime1,
+                  labelText: 'GTFS REALTIME URL',
+                  hintText: 'https://example.com/trip_updates.pb',
+                  helperText: 'At least one GTFS Realtime feed must be provided',
+                  required: true,
+                ),
+                _UrlField(
+                  controller: _realtime2,
+                  labelText: 'GTFS REALTIME URL',
+                  hintText: 'https://example.com/vehicle_positions.pb',
+                ),
+                _UrlField(
+                  controller: _realtime3,
+                  labelText: 'GTFS REALTIME URL',
+                  hintText: 'https://example.com/service_alerts.pb',
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: ElevatedButton(
+                    onPressed: _submit,
+                    child: const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('Inspect'),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 32),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
                     children: [
-                      _UrlInputField(
-                        bloc: formBloc.gtfsUrl,
-                        labelText: 'GTFS URL',
-                        hintText: 'https://example.com/gtfs.zip',
-                        helperText:
-                            'If GTFS provided, additional information will be shown',
-                      ),
-                      _UrlInputField(
-                        bloc: formBloc.gtfsRealtime1Url,
-                        labelText: 'GTFS REALTIME URL',
-                        hintText: 'https://example.com/trip_updates.pb',
-                        helperText:
-                            'At least one GTFS Realtime feed must be provided',
-                      ),
-                      _UrlInputField(
-                        bloc: formBloc.gtfsRealtime2Url,
-                        labelText: 'GTFS REALTIME URL',
-                        hintText: 'https://example.com/vehicle_positions.pb',
-                      ),
-                      _UrlInputField(
-                        bloc: formBloc.gtfsRealtime3Url,
-                        labelText: 'GTFS REALTIME URL',
-                        hintText: 'https://example.com/service_alerts.pb',
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: ElevatedButton(
-                          onPressed: formBloc.submit,
-                          child: const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Text('Inspect'),
+                      for (final feed in _exampleFeeds.entries)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 6,
+                            horizontal: 4,
+                          ),
+                          child: ActionChip(
+                            label: Text(feed.key),
+                            onPressed: () => _applyExample(feed.value),
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 32),
-                        child: Wrap(
-                          alignment: WrapAlignment.center,
-                          children: [
-                            for (final feed in _exampleFeeds.entries)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
-                                  horizontal: 4,
-                                ),
-                                child: ActionChip(
-                                  label: Text(feed.key),
-                                  onPressed: () {
-                                    final feedInput = feed.value;
-
-                                    formBloc.updateValues(
-                                      feedInput.gtfsUrl,
-                                      feedInput.gtfsRealtimeUrls,
-                                    );
-                                  },
-                                ),
-                              ),
-                          ],
-                        ),
-                      )
                     ],
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
   }
-
-  void _inspectFeeds(
-    BuildContext context,
-    String? gtfsUrl,
-    List<String> gtfsRealtimeUrls,
-  ) {
-    context.push(
-      context.namedLocation(
-        'inspect',
-        queryParameters: {
-          'gtfs_url': gtfsUrl,
-          'gtfs_realtime_urls': gtfsRealtimeUrls,
-        },
-      ),
-    );
-  }
 }
 
-class _UrlInputField extends StatelessWidget {
-  final TextFieldBloc bloc;
+class _UrlField extends StatelessWidget {
+  final TextEditingController controller;
   final String labelText;
   final String hintText;
   final String? helperText;
+  final bool required;
 
-  const _UrlInputField({
-    required this.bloc,
+  const _UrlField({
+    required this.controller,
     required this.labelText,
     required this.hintText,
     this.helperText,
+    this.required = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return TextFieldBlocBuilder(
-      textFieldBloc: bloc,
-      decoration: InputDecoration(
-        labelText: labelText,
-        hintText: hintText,
-        helperText: helperText,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: TextInputType.url,
+        decoration: InputDecoration(
+          labelText: labelText,
+          hintText: hintText,
+          helperText: helperText,
+          helperMaxLines: 3,
+        ),
+        validator: (value) {
+          final text = value?.trim() ?? '';
+          if (required && text.isEmpty) return 'Please enter valid URL';
+          return urlValidator(text);
+        },
       ),
-      keyboardType: TextInputType.url,
     );
   }
 }
