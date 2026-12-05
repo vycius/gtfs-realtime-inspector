@@ -70,7 +70,7 @@ class _VehiclesMapState extends State<VehiclesMap> {
                   ),
                   alignment: Alignment.center,
                   size: const Size(48, 48),
-                  disableClusteringAtZoom: 13,
+                  disableClusteringAtZoom: 11,
                   markerChildBehavior: true,
                   builder: (context, markers) {
                     return FloatingActionButton(
