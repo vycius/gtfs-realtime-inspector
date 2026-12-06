@@ -8,6 +8,8 @@ import 'package:gtfs_realtime_inspector/inspect/models/models.dart';
 import 'package:gtfs_realtime_inspector/utils.dart';
 import 'package:http/http.dart' as http;
 
+Archive decodeZip(Uint8List bytes) => ZipDecoder().decodeBytes(bytes);
+
 class TransitService {
   Future<TransitData> fetchTransitFeeds(
     String? gtfsUrl,
@@ -24,7 +26,7 @@ class TransitService {
   }
 
   Future<Uint8List> _getBytesThroughCorsProxy(String url) {
-    final uri = Uri.parse('https://cors-proxy.vycius.lt/?$url');
+    final uri = Uri.parse('${Uri.base.origin}/fetch').replace(queryParameters: {'url': url});
 
     return http.readBytes(uri);
   }
@@ -77,10 +79,7 @@ class TransitService {
       try {
         final bytes = await _getBytesThroughCorsProxy(gtfsUrl);
 
-        final decompressed = await compute(
-          ZipDecoder().decodeBytes,
-          bytes,
-        );
+        final decompressed = await compute(decodeZip, bytes);
 
         final tripIdToRouteIdLookup = _buildTripIdToRouteIdLookup(decompressed);
         final routesLookup = _buildRoutesLookup(decompressed);

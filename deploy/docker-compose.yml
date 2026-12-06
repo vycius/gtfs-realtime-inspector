@@ -1,0 +1,12 @@
+services:
+  gtfs-inspector:
+    build: .
+    container_name: gtfs-inspector
+    restart: unless-stopped
+    networks:
+      - estimator
+
+networks:
+  estimator:
+    external: true
+    name: estimator_default

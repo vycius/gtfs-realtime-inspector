@@ -2,10 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_highlight/flutter_highlight.dart';
-import 'package:flutter_highlight/themes/darcula.dart';
-import 'package:flutter_highlight/themes/github.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gtfs_realtime_inspector/inspect/view/json_view.dart';
 import 'package:gtfs_realtime_bindings/gtfs_realtime_bindings.dart';
 import 'package:gtfs_realtime_inspector/extensions.dart';
 import 'package:gtfs_realtime_inspector/inspect/cubit/inspect_cubit.dart';
@@ -88,15 +86,7 @@ class _CodeViewBody extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.info),
               onPressed: () {
-                context.go(
-                  context.namedLocation(
-                    'info',
-                    queryParameters: {
-                      'gtfs_url': gtfs.url,
-                      'gtfs_realtime_urls': gtfsRealtimeUrls,
-                    },
-                  ),
-                );
+                context.go('/inspect/info?${feedQuery(gtfs.url, gtfsRealtimeUrls)}');
               },
             )
           ],
@@ -203,9 +193,8 @@ class _CodeTab<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final jsonEncoder = JsonEncoder.withIndent(' ' * 3);
 
-    final theme = MediaQuery.of(context).platformBrightness == Brightness.light
-        ? githubTheme
-        : darculaTheme;
+    final light = MediaQuery.platformBrightnessOf(context) == Brightness.light;
+    final theme = light ? jsonLightTheme : jsonDarkTheme;
 
     return ListView.separated(
       itemCount: entities.length,
@@ -223,17 +212,12 @@ class _CodeTab<T> extends StatelessWidget {
 
         final tile = ListTile(
           key: ObjectKey(entity),
-          tileColor: theme['root']!.backgroundColor,
+          tileColor: theme.background,
           trailing: route != null ? RouteAvatar(route: route) : null,
           onTap: () => vehicleDescriptor != null || tripDescriptor != null
               ? _select(context, vehicleDescriptor, tripDescriptor)
               : null,
-          title: HighlightView(
-            json,
-            language: 'json',
-            padding: const EdgeInsets.all(8),
-            theme: theme,
-          ),
+          title: JsonView(source: json, theme: theme),
         );
 
         if (tooltipMessage != null) {

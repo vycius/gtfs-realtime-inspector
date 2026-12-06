@@ -1,15 +1,15 @@
 import 'dart:ui';
 
 import 'package:collection/collection.dart';
-import 'package:flutter_form_bloc/flutter_form_bloc.dart';
-import 'package:flutter_map/plugin_api.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:gtfs_realtime_bindings/gtfs_realtime_bindings.dart';
+import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 
 bool isValidUrl(String url) {
   final uri = Uri.tryParse(url);
 
-  return uri != null && uri.hasAbsolutePath && uri.scheme.startsWith('http');
+  return uri != null && uri.hasScheme && uri.scheme.startsWith('http') && uri.host.isNotEmpty;
 }
 
 String? urlValidator(String? url) {
@@ -28,7 +28,7 @@ Color hexToColor(String hexString) {
     hexColor = 'FF$hexColor';
   }
   if (hexColor.length == 8) {
-    return Color(int.parse('0x$hexColor'));
+    return Color(int.parse(hexColor, radix: 16));
   }
 
   throw Exception('Unable to pass color $hexString');
@@ -67,6 +67,14 @@ Stream<T> onceAndPeriodic<T>(
 ) async* {
   yield await computation(0);
 
-  yield* Stream.periodic(period, (i) => computation(i + 1))
-      .asyncMap((event) => event);
+  yield* Stream.periodic(period, (i) => computation(i + 1)).asyncMap((event) => event);
+}
+
+/// Query string that keeps repeated keys, which [Uri.queryParameters] cannot.
+String feedQuery(String? gtfsUrl, List<String> gtfsRealtimeUrls) {
+  final parts = <String>[
+    if (gtfsUrl != null && gtfsUrl.isNotEmpty) 'gtfs_url=${Uri.encodeQueryComponent(gtfsUrl)}',
+    for (final url in gtfsRealtimeUrls) 'gtfs_realtime_urls=${Uri.encodeQueryComponent(url)}',
+  ];
+  return parts.join('&');
 }
