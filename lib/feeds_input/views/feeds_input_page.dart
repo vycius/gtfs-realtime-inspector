@@ -24,53 +24,27 @@ class _FeedsInputPageState extends State<FeedsInputPage> {
   late final TextEditingController _realtime2;
   late final TextEditingController _realtime3;
 
+  static const _hub = 'https://go.tmlmobilidade.pt/hub/api/v1';
+
+  static FeedsInput _hubFeed(String organizationId) {
+    final base = '$_hub/$organizationId';
+    return FeedsInput(
+      gtfsUrl: '$base/plans/gtfs',
+      gtfsRealtimeUrls: [
+        '$base/eta/gtfs.pb',
+        '$base/vehicles/positions/gtfs.pb',
+        '$base/alerts/gtfs.pb',
+      ],
+    );
+  }
+
   static final _exampleFeeds = {
-    'Vilnius, Lithuania': FeedsInput(
-      gtfsUrl: 'https://stops.lt/vilnius/vilnius/gtfs.zip',
-      gtfsRealtimeUrls: [
-        'https://www.stops.lt/vilnius/trip_updates.pb',
-        'https://www.stops.lt/vilnius/vehicle_positions.pb',
-        'https://www.stops.lt/vilnius/service_alerts.pb',
-      ],
-    ),
-    'Kaunas, Lithuania': FeedsInput(
-      gtfsUrl: 'https://stops.lt/kaunas/kaunas/gtfs.zip',
-      gtfsRealtimeUrls: [
-        'https://www.stops.lt/kaunas/trip_updates.pb',
-        'https://www.stops.lt/kaunas/vehicle_positions.pb',
-        'https://www.stops.lt/kaunas/service_alerts.pb',
-      ],
-    ),
-    'Klaipėda, Lithuania': FeedsInput(
-      gtfsUrl: 'https://www.stops.lt/klaipeda/klaipeda/gtfs.zip',
-      gtfsRealtimeUrls: [
-        'https://www.stops.lt/klaipeda/trip_updates.pb',
-        'https://www.stops.lt/klaipeda/gtfs_realtime.pb',
-        'https://www.stops.lt/klaipeda/service_alerts.pb',
-      ],
-    ),
-    'Panevėžys, Lithuania': FeedsInput(
-      gtfsUrl: 'https://www.stops.lt/panevezys/panevezys/gtfs.zip',
-      gtfsRealtimeUrls: [
-        'https://www.stops.lt/panevezys/gtfs_realtime.pb',
-      ],
-    ),
-    'Netherlands': FeedsInput(
-      gtfsUrl: null,
-      gtfsRealtimeUrls: [
-        'https://gtfs.ovapi.nl/nl/tripUpdates.pb',
-        'https://gtfs.ovapi.nl/nl/vehiclePositions.pb',
-        'https://gtfs.ovapi.nl/nl/alerts.pb',
-      ],
-    ),
-    'Norway': FeedsInput(
-      gtfsUrl: 'https://storage.googleapis.com/marduk-production/outbound/gtfs/rb_norway-aggregated-gtfs-basic.zip',
-      gtfsRealtimeUrls: [
-        'https://api.entur.io/realtime/v1/gtfs-rt/trip-updates',
-        'https://api.entur.io/realtime/v1/gtfs-rt/vehicle-positions',
-        'https://api.entur.io/realtime/v1/gtfs-rt/alerts',
-      ],
-    ),
+    'Transportes Metropolitanos de Lisboa': _hubFeed('0XJC9'),
+    'Carris Metropolitana': _hubFeed('LA3SO'),
+    'Transportes Metropolitanos do Porto': _hubFeed('53JAZ'),
+    'CIM - Alto Tâmega e Barroso': _hubFeed('QCY2N'),
+    'Portugal': _hubFeed('Y4FLB'),
+    'Mundo': _hubFeed('WORLD'),
   };
 
   @override
